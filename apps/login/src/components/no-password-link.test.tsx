@@ -48,4 +48,13 @@ describe("Link ohne Passwort unter „Weiter“ (E-1954)", () => {
     expect(link.className).toContain("min-h-11");
     expect(link).not.toHaveAttribute("target");
   });
+
+  test("Dunkelmodus: Schriftfarbe statt der dunklen Primärfarbe (die im Branding gleich der hellen ist)", () => {
+    renderIn("de", <NoPasswordLink href={HREF} />);
+
+    const klassen = screen.getByTestId("no-password-link-anchor").className.split(/\s+/);
+    expect(klassen).toContain("text-primary-light-500");
+    expect(klassen).toContain("dark:text-text-dark-500");
+    expect(klassen.filter((k) => k.startsWith("dark:text-primary"))).toEqual([]);
+  });
 });
