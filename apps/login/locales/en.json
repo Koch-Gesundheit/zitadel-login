@@ -54,6 +54,10 @@
       "userNotActive": "User is not active. Contact your administrator for more information."
     }
   },
+  "noPasswordLink": {
+    "question": "No password?",
+    "link": "Get a sign-in link by email"
+  },
   "zitadel": {
     "errors": {
       "errorOccured": "An error occurred",
