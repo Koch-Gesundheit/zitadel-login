@@ -54,6 +54,10 @@
       "userNotActive": "Das Benutzerkonto ist inaktiv. Wende dich für weitere Informationen an deinen Administrator."
     }
   },
+  "noPasswordLink": {
+    "question": "Kein Passwort?",
+    "link": "Link per E-Mail anfordern"
+  },
   "zitadel": {
     "errors": {
       "errorOccured": "Ein Fehler ist aufgetreten",

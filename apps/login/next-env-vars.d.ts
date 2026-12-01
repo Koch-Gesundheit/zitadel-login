@@ -109,5 +109,13 @@ declare namespace NodeJS {
      * In local development (NODE_ENV=development), it is disabled by default unless explicitly set to "false".
      */
     OTEL_SDK_DISABLED?: string;
+
+    /**
+     * Optional (fork Koch Gesundheit, E-1954): show "No password? Get a sign-in link by email" below the submit button on
+     * /loginname and, after an invite, on /verify, but only for OIDC requests of the listed clients.
+     * Format: `<clientId>=<https target>`, several entries separated by comma. The target receives `?email=` from /verify.
+     * Empty or unset means off; then no page makes an additional API request.
+     */
+    NO_PASSWORD_LINK_TARGETS?: string;
   }
 }

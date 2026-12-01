@@ -40,6 +40,8 @@ const NEW_KEYS = [
   "password.set.codeResent",
   "authenticator.methods.password",
   "authenticator.methods.passwordSetup",
+  "noPasswordLink.question",
+  "noPasswordLink.link",
 ];
 
 describe("Prüfmuster", () => {
@@ -181,5 +183,18 @@ describe("Seiten nach der Mail an Konten ohne Passwort", () => {
     expect(englishTexts["verify.verify.title"]).toBe("Verify user");
     expect(englishTexts["authenticator.methods.passwordSetup"]).toBe("Password");
     expect(englishTexts["authenticator.methods.password"]).toBe("Password");
+  });
+});
+
+// Link ohne Passwort unter „Weiter“ für Anmeldungen aus der Akademie (Karte E-1954, Wortlaut der Karte)
+describe("Link ohne Passwort", () => {
+  test("de: „Kein Passwort? Link per E-Mail anfordern“", () => {
+    expect(germanTexts["noPasswordLink.question"]).toBe("Kein Passwort?");
+    expect(germanTexts["noPasswordLink.link"]).toBe("Link per E-Mail anfordern");
+  });
+
+  test("en: Rückfall für alle anderen Sprachen", () => {
+    expect(englishTexts["noPasswordLink.question"]).toBe("No password?");
+    expect(englishTexts["noPasswordLink.link"]).toBe("Get a sign-in link by email");
   });
 });

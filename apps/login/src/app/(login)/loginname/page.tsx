@@ -1,7 +1,9 @@
 import { DynamicTheme } from "@/components/dynamic-theme";
+import { NoPasswordLink } from "@/components/no-password-link";
 import { SignInWithIdp } from "@/components/sign-in-with-idp";
 import { Translated } from "@/components/translated";
 import { UsernameForm } from "@/components/username-form";
+import { getNoPasswordLink } from "@/lib/no-password-link";
 import { getServiceConfig } from "@/lib/service-url";
 import { getActiveIdentityProviders, getBrandingSettings, getDefaultOrg, getLoginSettings } from "@/lib/zitadel";
 import { Organization } from "@zitadel/proto/zitadel/org/v2/org_pb";
@@ -45,6 +47,11 @@ export default async function Page(props: { searchParams: Promise<Record<string 
 
   const branding = await getBrandingSettings({ serviceConfig, organization: organization ?? defaultOrganization });
 
+  // Fork Koch Gesundheit (E-1954): nur für Clients aus NO_PASSWORD_LINK_TARGETS, sonst undefined ohne Anfrage
+  const noPasswordLink = loginSettings?.allowLocalAuthentication
+    ? await getNoPasswordLink({ serviceConfig, requestId })
+    : undefined;
+
   return (
     <DynamicTheme branding={branding}>
       <div className="flex flex-col space-y-4">
@@ -69,6 +76,8 @@ export default async function Page(props: { searchParams: Promise<Record<string 
             allowRegister={!!loginSettings?.allowRegister}
           ></UsernameForm>
         )}
+
+        {noPasswordLink && <NoPasswordLink href={noPasswordLink} />}
 
         {loginSettings?.allowExternalIdp && !!identityProviders?.length && (
           <div className="w-full pt-6 pb-4">

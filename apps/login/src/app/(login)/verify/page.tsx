@@ -1,9 +1,11 @@
 import { Alert } from "@/components/alert";
 import { DynamicTheme } from "@/components/dynamic-theme";
+import { NoPasswordLink } from "@/components/no-password-link";
 import { Translated } from "@/components/translated";
 import { UserAvatar } from "@/components/user-avatar";
 import { VerifyForm } from "@/components/verify-form";
 import { UNKNOWN_USER_ID } from "@/lib/constants";
+import { getNoPasswordLink } from "@/lib/no-password-link";
 import { getServiceConfig } from "@/lib/service-url";
 import { loadMostRecentSession } from "@/lib/session";
 import { getBrandingSettings, getLoginSettings, getUserByID, searchUsers } from "@/lib/zitadel";
@@ -110,6 +112,11 @@ export default async function Page(props: { searchParams: Promise<any> }) {
     params.set("requestId", requestId);
   }
 
+  // Fork Koch Gesundheit (E-1954): nur nach der Einladung an ein Konto ohne Passwort (invite=true) und nur für Clients aus
+  // NO_PASSWORD_LINK_TARGETS; die eingegebene Adresse geht als ?email= mit
+  const noPasswordLink =
+    id && invite === "true" ? await getNoPasswordLink({ serviceConfig, requestId, email: loginName }) : undefined;
+
   return (
     <DynamicTheme branding={branding}>
       <div className="flex flex-col space-y-4">
@@ -162,6 +169,8 @@ export default async function Page(props: { searchParams: Promise<any> }) {
             submit={autoSubmitCode}
           />
         )}
+
+        {noPasswordLink && <NoPasswordLink href={noPasswordLink} />}
       </div>
     </DynamicTheme>
   );
