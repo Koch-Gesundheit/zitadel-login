@@ -621,6 +621,58 @@ describe("changePassword", () => {
     });
   });
 
+  // Fork Koch Gesundheit (testkonto-zitadel-1204): erstes Passwort ohne Code nach der Einladung. Fehlt die Bestätigung aus
+  // dem Code der Mail oder ist sie abgelaufen, sagt die Antwort das und gibt der Seite das Signal für „Neuen Code schicken“.
+  describe("first password without a code (account without login method)", () => {
+    const command = { userId: "user123", password: "Test-Probe-1205!x" };
+    let mockListAuthenticationMethodTypes: any;
+    let mockCheckUserVerification: any;
+
+    beforeEach(async () => {
+      const { listAuthenticationMethodTypes } = await import("../zitadel");
+      const { checkUserVerification } = await import("../verify-helper");
+      mockListAuthenticationMethodTypes = vi.mocked(listAuthenticationMethodTypes);
+      mockCheckUserVerification = vi.mocked(checkUserVerification);
+      mockGetUserByID.mockResolvedValue({ user: { userId: "user123", state: UserState.ACTIVE } });
+      mockListAuthenticationMethodTypes.mockResolvedValue({ authMethodTypes: [] });
+    });
+
+    test("should answer with the expired confirmation and set no password when the check fails", async () => {
+      mockCheckUserVerification.mockResolvedValue(false);
+
+      const result = await changePassword(command);
+
+      expect(result).toEqual({ error: "set.errors.verificationExpired", verificationExpired: true });
+      expect(mockCheckUserVerification).toHaveBeenCalledWith("user123");
+      expect(mockSetUserPassword).not.toHaveBeenCalled();
+    });
+
+    test("should set the password without a code when the check is valid", async () => {
+      mockCheckUserVerification.mockResolvedValue(true);
+      const response = { details: { sequence: BigInt(2) } };
+      mockSetUserPassword.mockResolvedValue(response);
+
+      const result = await changePassword(command);
+
+      expect(result).toBe(response);
+      expect(mockSetUserPassword).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: "user123", password: "Test-Probe-1205!x", code: undefined }),
+      );
+    });
+
+    test("should require a code and skip the check when the account already has a login method", async () => {
+      mockListAuthenticationMethodTypes.mockResolvedValue({
+        authMethodTypes: [AuthenticationMethodType.PASSWORD],
+      });
+
+      const result = await changePassword(command);
+
+      expect(result).toEqual({ error: "errors.codeOrVerificationRequired" });
+      expect(mockCheckUserVerification).not.toHaveBeenCalled();
+      expect(mockSetUserPassword).not.toHaveBeenCalled();
+    });
+  });
+
   describe("for an unknown address (placeholder user id)", () => {
     const command = { userId: UNKNOWN_USER_ID, password: "Test-Probe-1104!x", code: "000000" };
     const codeProblem = { error: "set.errors.codeUnusable", codeProblem: true };

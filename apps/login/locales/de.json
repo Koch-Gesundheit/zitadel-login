@@ -108,7 +108,9 @@
         "couldNotResetPassword": "Passwort konnte nicht zurückgesetzt werden",
         "couldNotVerifyPassword": "Passwort konnte nicht verifiziert werden",
         "linkUnusable": "Dieser Link ist abgelaufen oder wurde schon benutzt.",
-        "codeUnusable": "Der Code stimmt nicht oder ist abgelaufen. Prüf deine Eingabe noch einmal oder lass dir einen neuen Code schicken."
+        "codeUnusable": "Der Code stimmt nicht oder ist abgelaufen. Prüf deine Eingabe noch einmal oder lass dir einen neuen Code schicken.",
+        "verificationExpired": "Die Bestätigung mit deinem Code ist abgelaufen. Lass dir einen neuen Code schicken, dann kannst du dein Passwort festlegen.",
+        "couldNotSendNewCode": "Der neue Code konnte nicht verschickt werden. Versuch es bitte gleich noch einmal."
       },
       "newCode": "Neuen Code schicken",
       "linkResent": "Ein neuer Link ist unterwegs. Es zählt nur die neueste Mail von uns. Schau auch im Spam-Ordner nach. Kommt nichts an, schreib an support@drsimonekoch.de.",

@@ -2,11 +2,9 @@ import { timestampDate } from "@zitadel/client";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
 import { PasswordExpirySettings } from "@zitadel/proto/zitadel/settings/v2/password_settings_pb";
 import { HumanUser } from "@zitadel/proto/zitadel/user/v2/user_pb";
-import crypto from "crypto";
 import moment from "moment";
-import { cookies } from "next/headers";
-import { getFingerprintIdCookie } from "./fingerprint";
 import { trySendVerification } from "./server/verify";
+import { readVerificationCheck } from "./verification-check";
 
 export function checkPasswordChangeRequired(
   expirySettings: PasswordExpirySettings | undefined,
@@ -110,30 +108,8 @@ export async function checkEmailVerification(
 // Re-export MFA helpers for backward compatibility
 export { checkMFAFactors, shouldEnforceMFA } from "./mfa-helper";
 
+// Fork Koch Gesundheit (testkonto-zitadel-1204): signierter Nachweis mit Ablauf auf dem Server statt
+// sha256(userId:fingerprintId), siehe ./verification-check.ts. Nur lesen, damit die Funktion auch in Seiten läuft.
 export async function checkUserVerification(userId: string): Promise<boolean> {
-  // check if a verification was done earlier
-  const cookiesList = await cookies();
-
-  // only read cookie to prevent issues on page.tsx
-  const fingerPrintCookie = await getFingerprintIdCookie();
-
-  if (!fingerPrintCookie || !fingerPrintCookie.value) {
-    return false;
-  }
-
-  const verificationCheck = crypto.createHash("sha256").update(`${userId}:${fingerPrintCookie.value}`).digest("hex");
-
-  const cookieValue = await cookiesList.get("verificationCheck")?.value;
-
-  if (!cookieValue) {
-    console.warn("User verification check cookie not found. User verification check failed.");
-    return false;
-  }
-
-  if (cookieValue !== verificationCheck) {
-    console.warn(`User verification check failed. Expected ${verificationCheck} but got ${cookieValue}`);
-    return false;
-  }
-
-  return true;
+  return (await readVerificationCheck(userId)) === "ok";
 }
