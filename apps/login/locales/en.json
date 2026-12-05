@@ -108,7 +108,9 @@
         "couldNotResetPassword": "Could not reset password",
         "couldNotVerifyPassword": "Could not verify password",
         "linkUnusable": "This link has expired or has already been used.",
-        "codeUnusable": "The code is wrong or has expired. Check what you typed or have a new code sent to you."
+        "codeUnusable": "The code is wrong or has expired. Check what you typed or have a new code sent to you.",
+        "verificationExpired": "Your code confirmation has expired. Have a new code sent to you, then you can set your password.",
+        "couldNotSendNewCode": "The new code could not be sent. Please try again in a moment."
       },
       "newCode": "Send a new code",
       "linkResent": "A new link is on its way. Only our most recent email counts. Please also check your spam folder. If nothing arrives, write to support@drsimonekoch.de.",

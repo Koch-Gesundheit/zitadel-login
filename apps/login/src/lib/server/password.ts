@@ -448,8 +448,11 @@ export async function sendPassword(
 }
 
 // `codeProblem` ist gesetzt, wenn der Code (Link) unbrauchbar ist; explizit angegeben, sonst fasst TypeScript die Antworten
-// auf `{ error: string }` zusammen und der Browser sieht das Feld nicht.
-type ChangePasswordResult = Awaited<ReturnType<typeof setUserPassword>> | { error: string; codeProblem?: boolean };
+// auf `{ error: string }` zusammen und der Browser sieht das Feld nicht. `verificationExpired`: Konto ohne Anmeldeweg, die
+// Bestätigung mit dem Code aus der Mail fehlt in diesem Browser oder ist abgelaufen; die Seite bietet dann einen neuen Code an.
+type ChangePasswordResult =
+  | Awaited<ReturnType<typeof setUserPassword>>
+  | { error: string; codeProblem?: boolean; verificationExpired?: boolean };
 
 // this function lets users with code set a password or users with valid User Verification Check
 export async function changePassword(command: {
@@ -502,8 +505,10 @@ export async function changePassword(command: {
     // check if a verification was done earlier
     const hasValidUserVerificationCheck = await checkUserVerification(user.userId);
 
+    // Fork Koch Gesundheit (testkonto-zitadel-1204): statt der Sackgasse „User Verification Check has to be done“ ein Satz
+    // und das Signal für den Knopf „Neuen Code schicken“.
     if (!hasValidUserVerificationCheck) {
-      return { error: t("errors.verificationRequired") };
+      return { error: t("set.errors.verificationExpired"), verificationExpired: true };
     }
   }
 

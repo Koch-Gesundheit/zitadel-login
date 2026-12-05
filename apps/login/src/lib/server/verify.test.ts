@@ -7,10 +7,14 @@ import {
   getUserByID,
   listAuthenticationMethodTypes,
   verifyEmail,
+  verifyInviteCode,
   sendEmailCode as zitadelSendEmailCode,
 } from "@/lib/zitadel";
+import crypto from "crypto";
 import { cookies } from "next/headers";
 import { getSessionCookieByLoginName } from "../cookies";
+import { getOrSetFingerprintId } from "../fingerprint";
+import { evaluateVerificationCheck, verificationCheckKey } from "../verification-check";
 import { createSessionAndUpdateCookie } from "./cookie";
 
 // Mock dependencies
@@ -122,6 +126,39 @@ describe("sendVerification", () => {
     expect(mockGetSession).toHaveBeenCalled();
     // Verify creation was attempted
     expect(mockCreateSessionAndUpdateCookie).toHaveBeenCalled();
+  });
+
+  // Fork Koch Gesundheit (testkonto-zitadel-1204): nach dem Code aus der Einladung ein signierter Nachweis für 60 Minuten
+  test("sets a signed confirmation for 60 minutes after the invite code (account without login method)", async () => {
+    const geheimnis = "test-geheimnis-nur-fuer-vitest-0123456789";
+    vi.stubEnv("VERIFICATION_CHECK_SECRET", geheimnis);
+    vi.mocked(getOrSetFingerprintId).mockResolvedValue("fingerprint-1");
+    vi.mocked(verifyInviteCode).mockResolvedValue({} as any);
+    const set = vi.fn();
+    mockCookies.mockResolvedValue({ set });
+    mockGetSessionCookieByLoginName.mockResolvedValue(undefined);
+    mockListAuthenticationMethodTypes.mockResolvedValue({ authMethodTypes: [] });
+    mockCreateSessionAndUpdateCookie.mockResolvedValue({
+      session: {
+        id: "new-session-id",
+        factors: { user: { id: "user-1", loginName: "test@example.com", organizationId: "org-1" } },
+      },
+    });
+
+    try {
+      const result = await sendVerification({ userId: "user-1", code: "123456", isInvite: true });
+
+      expect(result).toEqual({ redirect: expect.stringContaining("/authenticator/set?") });
+      const gesetzt = set.mock.calls.map(([cookie]) => cookie).filter((cookie) => cookie.name === "verificationCheck");
+      expect(gesetzt).toHaveLength(1);
+      expect(gesetzt[0]).toMatchObject({ httpOnly: true, path: "/", sameSite: "lax", maxAge: 3600 });
+      const schluessel = verificationCheckKey({ VERIFICATION_CHECK_SECRET: geheimnis });
+      expect(evaluateVerificationCheck(gesetzt[0].value, "user-1", "fingerprint-1", Date.now(), schluessel)).toBe("ok");
+      // nicht mehr der alte, von außen ausrechenbare Wert
+      expect(gesetzt[0].value).not.toBe(crypto.createHash("sha256").update("user-1:fingerprint-1").digest("hex"));
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   test("should include requestId in /authenticator/set redirect when provided", async () => {

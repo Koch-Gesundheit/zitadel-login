@@ -1,7 +1,5 @@
-import crypto from "crypto";
-import { cookies } from "next/headers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getFingerprintIdCookie } from "./fingerprint";
+import { readVerificationCheck } from "./verification-check";
 
 import { AuthenticationMethodType } from "@zitadel/proto/zitadel/user/v2/user_service_pb";
 import {
@@ -343,25 +341,13 @@ vi.mock("@zitadel/client", () => ({
   timestampFromMs: vi.fn((ms: number) => ({ seconds: BigInt(Math.floor(ms / 1000)) }) as any),
 }));
 
-vi.mock("next/headers", () => ({
-  cookies: vi.fn(),
-}));
-
-vi.mock("./fingerprint", () => ({
-  getFingerprintIdCookie: vi.fn(),
+// Der Nachweis selbst (Signatur, Ablauf, Cookie) hat eigene Tests in verification-check.test.ts
+vi.mock("./verification-check", () => ({
+  readVerificationCheck: vi.fn(),
 }));
 
 vi.mock("./zitadel", () => ({
   getUserByID: vi.fn(),
-}));
-
-vi.mock("crypto", () => ({
-  default: {
-    createHash: vi.fn(() => ({
-      update: vi.fn().mockReturnThis(),
-      digest: vi.fn(() => "mockedhash123"),
-    })),
-  },
 }));
 
 describe("checkPasswordChangeRequired", () => {
@@ -638,92 +624,23 @@ describe("checkEmailVerification", () => {
   });
 });
 
+// Fork Koch Gesundheit (testkonto-zitadel-1204): checkUserVerification liest nur noch den signierten Nachweis
 describe("checkUserVerification", () => {
-  let mockCookies: any;
-
   beforeEach(() => {
     vi.clearAllMocks();
-    mockCookies = {
-      get: vi.fn(),
-    };
-    vi.mocked(cookies).mockResolvedValue(mockCookies);
   });
 
-  it("should return true if verification hash matches", async () => {
-    vi.mocked(getFingerprintIdCookie).mockResolvedValue({
-      name: "fingerprintId",
-      value: "fingerprint-123",
-    } as any);
+  it("gibt true nur bei einem gültigen Nachweis für dieses Konto", async () => {
+    vi.mocked(readVerificationCheck).mockResolvedValue("ok");
 
-    mockCookies.get.mockReturnValue({
-      value: "mockedhash123",
-    });
-
-    const result = await checkUserVerification("user-123");
-
-    expect(result).toBe(true);
+    await expect(checkUserVerification("user-123")).resolves.toBe(true);
+    expect(readVerificationCheck).toHaveBeenCalledWith("user-123");
   });
 
-  it("should return false if fingerprint cookie not found", async () => {
-    vi.mocked(getFingerprintIdCookie).mockResolvedValue(undefined);
+  it.each(["missing", "expired", "invalid", "unconfigured"] as const)("gibt false bei %s", async (ergebnis) => {
+    vi.mocked(readVerificationCheck).mockResolvedValue(ergebnis);
 
-    const result = await checkUserVerification("user-123");
-
-    expect(result).toBe(false);
-  });
-
-  it("should return false if fingerprint cookie has no value", async () => {
-    vi.mocked(getFingerprintIdCookie).mockResolvedValue({
-      name: "fingerprintId",
-      value: "",
-    } as any);
-
-    const result = await checkUserVerification("user-123");
-
-    expect(result).toBe(false);
-  });
-
-  it("should return false if verification cookie not found", async () => {
-    vi.mocked(getFingerprintIdCookie).mockResolvedValue({
-      name: "fingerprintId",
-      value: "fingerprint-123",
-    } as any);
-
-    mockCookies.get.mockReturnValue(undefined);
-
-    const result = await checkUserVerification("user-123");
-
-    expect(result).toBe(false);
-  });
-
-  it("should return false if verification hash does not match", async () => {
-    vi.mocked(getFingerprintIdCookie).mockResolvedValue({
-      name: "fingerprintId",
-      value: "fingerprint-123",
-    } as any);
-
-    mockCookies.get.mockReturnValue({
-      value: "wronghash",
-    });
-
-    const result = await checkUserVerification("user-123");
-
-    expect(result).toBe(false);
-  });
-
-  it("should create hash from userId and fingerprint", async () => {
-    vi.mocked(getFingerprintIdCookie).mockResolvedValue({
-      name: "fingerprintId",
-      value: "fingerprint-456",
-    } as any);
-
-    mockCookies.get.mockReturnValue({
-      value: "mockedhash123",
-    });
-
-    await checkUserVerification("user-456");
-
-    expect(crypto.createHash).toHaveBeenCalledWith("sha256");
+    await expect(checkUserVerification("user-123")).resolves.toBe(false);
   });
 });
 
