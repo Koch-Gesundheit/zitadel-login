@@ -34,6 +34,8 @@ const ADDRESS_HINT = "the address we sent your access to";
 const NEW_KEYS = [
   "password.set.errors.linkUnusable",
   "password.set.errors.codeUnusable",
+  "password.set.errors.verificationExpired",
+  "password.set.errors.couldNotSendNewCode",
   "password.set.newLink",
   "password.set.newCode",
   "password.set.linkResent",
@@ -196,5 +198,23 @@ describe("Link ohne Passwort", () => {
   test("en: Rückfall für alle anderen Sprachen", () => {
     expect(englishTexts["noPasswordLink.question"]).toBe("No password?");
     expect(englishTexts["noPasswordLink.link"]).toBe("Get a sign-in link by email");
+  });
+});
+
+// Bestätigung mit dem Code abgelaufen (testkonto-zitadel-1204): statt „User Verification Check has to be done“ ein Satz, der
+// sagt, was passiert ist und was hilft; der Knopf darunter ist „Neuen Code schicken“ (password.set.newCode).
+describe("Bestätigung mit dem Code abgelaufen", () => {
+  test("de: Satz mit Ausweg, ohne Fachwort", () => {
+    expect(germanTexts["password.set.errors.verificationExpired"]).toBe(
+      "Die Bestätigung mit deinem Code ist abgelaufen. Lass dir einen neuen Code schicken, dann kannst du dein Passwort festlegen.",
+    );
+    expect(germanTexts["password.set.errors.verificationExpired"]).not.toMatch(/Verifi/i);
+  });
+
+  test("en: Rückfall für alle anderen Sprachen, ohne „User Verification Check“", () => {
+    expect(englishTexts["password.set.errors.verificationExpired"]).toBe(
+      "Your code confirmation has expired. Have a new code sent to you, then you can set your password.",
+    );
+    expect(englishTexts["password.set.errors.verificationExpired"]).not.toContain("User Verification Check");
   });
 });

@@ -3,6 +3,7 @@
 import { lowerCaseValidator, numberValidator, symbolValidator, upperCaseValidator } from "@/helpers/validators";
 import { handleServerActionResponse } from "@/lib/client-utils";
 import { changePassword, resetPassword, sendPassword } from "@/lib/server/password";
+import { resendVerification } from "@/lib/server/verify";
 import { create } from "@zitadel/client";
 import { ChecksSchema } from "@zitadel/proto/zitadel/session/v2/session_service_pb";
 import { PasswordComplexitySettings } from "@zitadel/proto/zitadel/settings/v2/password_settings_pb";
@@ -70,7 +71,11 @@ export function SetPasswordForm({
   // Der Link aus der Mail ist tot: ab dann zeigt die Seite nur noch den Satz und den einen Knopf, auch während des
   // Schickens und nach einem Fehler beim Schicken, bis der neue Link unterwegs ist
   const [linkTot, setLinkTot] = useState<boolean>(false);
+  // Fork Koch Gesundheit (testkonto-zitadel-1204): Die Bestätigung mit dem Code aus der Mail fehlt in diesem Browser oder
+  // ist abgelaufen. Dann zeigt die Seite nur den Satz und den Knopf „Neuen Code schicken“, der zurück zur Code-Seite führt.
+  const [verificationExpired, setVerificationExpired] = useState<boolean>(false);
   const bestaetigungRef = useRef<HTMLSpanElement>(null);
+  const neuerCodeRef = useRef<HTMLButtonElement>(null);
   const [samlData, setSamlData] = useState<{ url: string; fields: Record<string, string> } | null>(null);
 
   const router = useRouter();
@@ -116,6 +121,46 @@ export function SetPasswordForm({
     }
   }, [resent]);
 
+  // Weiter verschwindet mit der Meldung zur abgelaufenen Bestätigung; der Fokus geht auf den Knopf, der jetzt hilft
+  useEffect(() => {
+    if (verificationExpired) {
+      neuerCodeRef.current?.focus();
+    }
+  }, [verificationExpired]);
+
+  // Die Meldung zur abgelaufenen Bestätigung bleibt stehen, während der Code unterwegs ist; scheitert das Schicken, tritt
+  // der Grund an ihre Stelle und der Knopf bleibt für den nächsten Versuch.
+  async function newCodeAfterExpiry() {
+    setLoading(true);
+
+    const response = await resendVerification({ userId, isInvite: true, requestId })
+      .catch(() => {
+        setError(t("set.errors.couldNotSendNewCode"));
+        return;
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+
+    if (!response) {
+      return;
+    }
+
+    if ("error" in response && typeof response.error === "string" && response.error) {
+      setError(response.error);
+      return;
+    }
+
+    const params = new URLSearchParams({ loginName, userId, invite: "true", codeSent: "true" });
+    if (organization) {
+      params.set("organization", organization);
+    }
+    if (requestId) {
+      params.set("requestId", requestId);
+    }
+    router.push(`/verify?${params}`);
+  }
+
   async function submitPassword(values: Inputs) {
     setLoading(true);
     setError("");
@@ -143,6 +188,12 @@ export function SetPasswordForm({
       });
 
     if (changeResponse && "error" in changeResponse) {
+      if ("verificationExpired" in changeResponse && changeResponse.verificationExpired) {
+        setVerificationExpired(true);
+        setError(changeResponse.error);
+        return;
+      }
+
       if ("codeProblem" in changeResponse && changeResponse.codeProblem) {
         // Steht der Code aus dem Link unverändert im Feld, ist der Link das Problem, sonst die Eingabe.
         if (code && values.code === code) {
@@ -206,6 +257,8 @@ export function SetPasswordForm({
   // Toter Link: Die Seite zeigt nur noch die Meldung und genau einen Knopf, der den neuen Link schickt (Felder weg,
   // damit niemand denselben toten Code noch einmal abschickt); nach dem Schicken nur noch die Bestätigung
   const onlyNewLink = linkFlow && (linkTot || resent);
+  // Felder weg, solange nur der Weg zum neuen Code angeboten wird (dasselbe Passwort ginge ohne Bestätigung nicht durch)
+  const fieldsHidden = onlyNewLink || verificationExpired;
 
   const hasMinLength = passwordComplexitySettings && watchPassword?.length >= passwordComplexitySettings.minLength;
   const hasSymbol = symbolValidator(watchPassword);
@@ -224,7 +277,7 @@ export function SetPasswordForm({
   return (
     <>
       {samlData && <AutoSubmitForm url={samlData.url} fields={samlData.fields} />}
-      <form className="w-full" data-link-tot={onlyNewLink ? "" : undefined}>
+      <form className="w-full" data-link-tot={fieldsHidden ? "" : undefined}>
         <div className="mb-4 grid grid-cols-1 gap-4 pt-4">
           {codeSent && !resent && (
             <Alert type={AlertType.INFO}>
@@ -259,7 +312,7 @@ export function SetPasswordForm({
               </div>
             </Alert>
           )}
-          {codeRequired && !onlyNewLink && (
+          {codeRequired && !fieldsHidden && (
             <div>
               <TextInput
                 type="text"
@@ -275,7 +328,7 @@ export function SetPasswordForm({
               />
             </div>
           )}
-          {!onlyNewLink && (
+          {!fieldsHidden && (
             <>
               <div>
                 <TextInput
@@ -308,7 +361,7 @@ export function SetPasswordForm({
           )}
         </div>
 
-        {passwordComplexitySettings && !onlyNewLink && (
+        {passwordComplexitySettings && !fieldsHidden && (
           <PasswordComplexity
             passwordComplexitySettings={passwordComplexitySettings}
             password={watchPassword}
@@ -347,6 +400,26 @@ export function SetPasswordForm({
           </div>
         )}
 
+        {/* Bestätigung abgelaufen: ein Hauptknopf, der einen neuen Code an die Adresse des Kontos schickt und zur Code-Seite
+            führt; er bleibt stehen, während er schickt, und wenn das Schicken scheitert. */}
+        {verificationExpired && (
+          <div className="mt-4">
+            <Button
+              ref={neuerCodeRef}
+              type="button"
+              variant={ButtonVariants.Primary}
+              disabled={loading}
+              onClick={() => {
+                newCodeAfterExpiry();
+              }}
+              className="min-h-11"
+              data-testid="new-code-after-expiry-button"
+            >
+              {loading && <Spinner className="mr-2 h-5 w-5" />} {t("set.newCode")}
+            </Button>
+          </div>
+        )}
+
         {/* Falscher oder abgelaufener Code beim Abtippen: Weiter bleibt der Hauptknopf, der neue Code ist ein Nebenweg */}
         {codeProblem && !linkTot && (
           <div className="mt-2">
@@ -366,7 +439,7 @@ export function SetPasswordForm({
 
         <div className="mt-8 flex w-full flex-row items-center justify-between">
           <BackButton data-testid="back-button" />
-          {!onlyNewLink && (
+          {!fieldsHidden && (
             <Button
               type="submit"
               variant={ButtonVariants.Primary}

@@ -1,13 +1,16 @@
 import { UNKNOWN_USER_ID } from "@/lib/constants";
 import { changePassword, resetPassword } from "@/lib/server/password";
+import { resendVerification } from "@/lib/server/verify";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { create } from "@zitadel/client";
 import { PasswordComplexitySettingsSchema } from "@zitadel/proto/zitadel/settings/v2/password_settings_pb";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { SetPasswordForm } from "./set-password-form";
 
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
 }));
 
 vi.mock("next-intl", () => ({
@@ -18,6 +21,10 @@ vi.mock("@/lib/server/password", () => ({
   changePassword: vi.fn(),
   resetPassword: vi.fn(),
   sendPassword: vi.fn(),
+}));
+
+vi.mock("@/lib/server/verify", () => ({
+  resendVerification: vi.fn(),
 }));
 
 vi.mock("@/lib/client", () => ({
@@ -319,5 +326,141 @@ describe("SetPasswordForm bei unbrauchbarem Code", () => {
 
     expect(view.queryByTestId("new-link-button")).not.toBeInTheDocument();
     expect(view.queryByTestId("new-code-button")).not.toBeInTheDocument();
+  });
+});
+
+// Fork Koch Gesundheit (testkonto-zitadel-1204): erstes Passwort ohne Code, die Bestätigung aus dem Code der Mail fehlt
+// oder ist abgelaufen (Sanya am 03.12.2026: Code 19:45:43 bestätigt, „Weiter“ um 19:53, Meldung „User Verification Check
+// has to be done“ ohne Ausweg).
+describe("SetPasswordForm, Bestätigung mit dem Code abgelaufen", () => {
+  const CTA = "bg-cta";
+  const PASSWORT = "Test-Probe-1205!x";
+
+  beforeEach(() => {
+    vi.mocked(changePassword).mockReset();
+    vi.mocked(resendVerification).mockReset();
+    push.mockReset();
+  });
+
+  afterEach(cleanup);
+
+  async function bisZurMeldung() {
+    vi.mocked(changePassword).mockResolvedValue({ error: "set.errors.verificationExpired", verificationExpired: true });
+    const view = render(
+      <SetPasswordForm
+        passwordComplexitySettings={defaultComplexitySettings}
+        loginName="tu-einrichtung@community.test"
+        userId="user-1"
+        organization="org-1"
+        requestId="oidc_req-1"
+        codeRequired={false}
+      />,
+    );
+    fireEvent.change(view.getByTestId("password-set-text-input"), { target: { value: PASSWORT } });
+    fireEvent.change(view.getByTestId("password-set-confirm-text-input"), { target: { value: PASSWORT } });
+    const weiter = view.getByTestId("submit-button");
+    await waitFor(() => expect(weiter).toBeEnabled());
+    fireEvent.click(weiter);
+    await view.findByText("set.errors.verificationExpired");
+    return view;
+  }
+
+  test("zeigt den Satz und genau einen Hauptknopf „Neuen Code schicken“, keine Felder und kein Weiter", async () => {
+    const view = await bisZurMeldung();
+
+    expect(changePassword).toHaveBeenCalledWith(expect.not.objectContaining({ code: expect.anything() }));
+    const knopf = view.getByTestId("new-code-after-expiry-button");
+    expect(knopf).toHaveTextContent("set.newCode");
+    expect(knopf.className).toContain(CTA);
+    expect(view.queryByTestId("password-set-text-input")).not.toBeInTheDocument();
+    expect(view.queryByTestId("password-set-confirm-text-input")).not.toBeInTheDocument();
+    expect(view.queryByTestId("submit-button")).not.toBeInTheDocument();
+    expect(view.queryByTestId("new-code-button")).not.toBeInTheDocument();
+    expect(view.queryByText("User Verification Check has to be done")).not.toBeInTheDocument();
+  });
+
+  test("der Fokus liegt auf dem Knopf, weil Weiter verschwunden ist", async () => {
+    const view = await bisZurMeldung();
+
+    await waitFor(() => expect(view.getByTestId("new-code-after-expiry-button")).toHaveFocus());
+  });
+
+  test("der Knopf schickt einen neuen Code an das Konto und führt zur Seite für den Code", async () => {
+    vi.mocked(resendVerification).mockResolvedValue({} as any);
+    const view = await bisZurMeldung();
+
+    fireEvent.click(view.getByTestId("new-code-after-expiry-button"));
+
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+    expect(resendVerification).toHaveBeenCalledWith({ userId: "user-1", isInvite: true, requestId: "oidc_req-1" });
+    const ziel = new URL(push.mock.calls[0][0], "https://login.example");
+    expect(ziel.pathname).toBe("/verify");
+    expect(Object.fromEntries(ziel.searchParams)).toEqual({
+      loginName: "tu-einrichtung@community.test",
+      userId: "user-1",
+      invite: "true",
+      codeSent: "true",
+      organization: "org-1",
+      requestId: "oidc_req-1",
+    });
+  });
+
+  test("während des Schickens bleiben Satz und Knopf stehen, der Knopf ist gesperrt", async () => {
+    let fertig: (wert: any) => void = () => {};
+    vi.mocked(resendVerification).mockReturnValue(new Promise((resolve) => (fertig = resolve)));
+    const view = await bisZurMeldung();
+
+    fireEvent.click(view.getByTestId("new-code-after-expiry-button"));
+
+    await waitFor(() => expect(view.getByTestId("new-code-after-expiry-button")).toBeDisabled());
+    expect(view.getByText("set.errors.verificationExpired")).toBeInTheDocument();
+    expect(view.queryByTestId("submit-button")).not.toBeInTheDocument();
+    fertig({});
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+  });
+
+  test("scheitert das Schicken, steht der Grund da, der Knopf bleibt und niemand wird weitergeleitet", async () => {
+    vi.mocked(resendVerification).mockRejectedValue(new Error("Netz weg"));
+    const view = await bisZurMeldung();
+
+    fireEvent.click(view.getByTestId("new-code-after-expiry-button"));
+
+    await view.findByText("set.errors.couldNotSendNewCode");
+    expect(view.getByTestId("new-code-after-expiry-button")).toBeEnabled();
+    expect(view.queryByTestId("password-set-text-input")).not.toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  test("antwortet der Server mit einem Fehler, steht sein Text da und niemand wird weitergeleitet", async () => {
+    vi.mocked(resendVerification).mockResolvedValue({ error: "Text vom Server" });
+    const view = await bisZurMeldung();
+
+    fireEvent.click(view.getByTestId("new-code-after-expiry-button"));
+
+    await view.findByText("Text vom Server");
+    expect(view.getByTestId("new-code-after-expiry-button")).toBeEnabled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  test("andere Fehler beim ersten Passwort lassen Felder und Weiter stehen", async () => {
+    vi.mocked(changePassword).mockResolvedValue({ error: "Text vom Server" });
+    const view = render(
+      <SetPasswordForm
+        passwordComplexitySettings={defaultComplexitySettings}
+        loginName="tu-einrichtung@community.test"
+        userId="user-1"
+        codeRequired={false}
+      />,
+    );
+    fireEvent.change(view.getByTestId("password-set-text-input"), { target: { value: PASSWORT } });
+    fireEvent.change(view.getByTestId("password-set-confirm-text-input"), { target: { value: PASSWORT } });
+    const weiter = view.getByTestId("submit-button");
+    await waitFor(() => expect(weiter).toBeEnabled());
+    fireEvent.click(weiter);
+
+    await view.findByText("Text vom Server");
+    expect(view.getByTestId("password-set-text-input")).toBeInTheDocument();
+    expect(view.getByTestId("submit-button")).toBeInTheDocument();
+    expect(view.queryByTestId("new-code-after-expiry-button")).not.toBeInTheDocument();
   });
 });
