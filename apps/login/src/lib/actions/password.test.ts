@@ -1,6 +1,6 @@
 import { changePassword, checkSessionAndSetPassword, resetPassword, sendPassword } from "@/lib/actions/password";
-import { ClassifiedConnectError } from "@/lib/server/grpc/interceptors/error-classification";
 import { UNKNOWN_USER_ID } from "@/lib/constants";
+import { ClassifiedConnectError } from "@/lib/server/grpc/interceptors/error-classification";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { UserState } from "@zitadel/proto/zitadel/user/v2/user_pb";
 import { AuthenticationMethodType } from "@zitadel/proto/zitadel/user/v2/user_service_pb";

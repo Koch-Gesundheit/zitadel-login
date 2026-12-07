@@ -492,8 +492,7 @@ export async function sendPassword(
 // auf `{ error: string }` zusammen und der Browser sieht das Feld nicht. `verificationExpired`: Konto ohne Anmeldeweg, die
 // Bestätigung mit dem Code aus der Mail fehlt in diesem Browser oder ist abgelaufen; die Seite bietet dann einen neuen Code an.
 type ChangePasswordResult =
-  | Awaited<ReturnType<typeof setUserPassword>>
-  | { error: string; codeProblem?: boolean; verificationExpired?: boolean };
+  Awaited<ReturnType<typeof setUserPassword>> | { error: string; codeProblem?: boolean; verificationExpired?: boolean };
 
 // this function lets users with code set a password or users with valid User Verification Check
 export async function changePassword(command: {
