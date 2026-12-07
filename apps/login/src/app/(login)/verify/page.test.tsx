@@ -22,15 +22,15 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
 }));
 
-vi.mock("@/lib/service-url", () => ({
+vi.mock("@/lib/server/service-url", () => ({
   getServiceConfig: () => ({ serviceConfig: { baseUrl: "https://id.example.test" } }),
 }));
 
-vi.mock("@/lib/session", () => ({
+vi.mock("@/lib/server/session", () => ({
   loadMostRecentSession: async () => ({ factors: { user: { id: "user-1", loginName: ADRESSE, displayName: "Gast" } } }),
 }));
 
-vi.mock("@/lib/zitadel", () => ({
+vi.mock("@/lib/server/zitadel", () => ({
   getAuthRequest: (...args: unknown[]) => getAuthRequest(...args),
   getBrandingSettings: async () => undefined,
   getLoginSettings: async () => ({ ignoreUnknownUsernames: true }),

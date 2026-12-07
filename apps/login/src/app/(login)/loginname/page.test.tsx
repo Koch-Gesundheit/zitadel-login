@@ -22,11 +22,11 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
 }));
 
-vi.mock("@/lib/service-url", () => ({
+vi.mock("@/lib/server/service-url", () => ({
   getServiceConfig: () => ({ serviceConfig: { baseUrl: "https://id.example.test" } }),
 }));
 
-vi.mock("@/lib/zitadel", () => ({
+vi.mock("@/lib/server/zitadel", () => ({
   getAuthRequest: (...args: unknown[]) => getAuthRequest(...args),
   getLoginSettings: (...args: unknown[]) => getLoginSettings(...args),
   getDefaultOrg: async () => ({ id: "org-1" }),

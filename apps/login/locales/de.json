@@ -25,7 +25,6 @@
   "loginname": {
     "title": "Willkommen zurück!",
     "description": "Gib deine Anmeldedaten ein.",
-    "passwordResetHint": "Passwort vergessen? Nach der Eingabe deiner E-Mail-Adresse findest du auf der nächsten Seite den Link zum Zurücksetzen.",
     "register": "Neuen Benutzer registrieren",
     "submit": "Weiter",
     "labels": {
@@ -52,11 +51,8 @@
       "passkeysNotAllowed": "Passkeys nicht zulässig! Wende dich für weitere Informationen an deinen Administrator.",
       "couldNotFindIdentityProvider": "Identitätsanbieter konnte nicht gefunden werden.",
       "userNotActive": "Das Benutzerkonto ist inaktiv. Wende dich für weitere Informationen an deinen Administrator."
-    }
-  },
-  "noPasswordLink": {
-    "question": "Kein Passwort?",
-    "link": "Link per E-Mail anfordern"
+    },
+    "passwordResetHint": "Passwort vergessen? Nach der Eingabe deiner E-Mail-Adresse findest du auf der nächsten Seite den Link zum Zurücksetzen."
   },
   "zitadel": {
     "errors": {
@@ -91,7 +87,6 @@
       "codeSent": "Wenn zu dieser Adresse ein Konto gehört, haben wir dir gerade einen Code per E-Mail geschickt. Trag ihn unten ein.",
       "noCodeReceived": "Keinen Code erhalten?",
       "resend": "Neuen Code schicken",
-      "newLink": "Neuen Link schicken",
       "submit": "Weiter",
       "labels": {
         "code": "Code",
@@ -112,6 +107,7 @@
         "verificationExpired": "Die Bestätigung mit deinem Code ist abgelaufen. Lass dir einen neuen Code schicken, dann kannst du dein Passwort festlegen.",
         "couldNotSendNewCode": "Der neue Code konnte nicht verschickt werden. Versuch es bitte gleich noch einmal."
       },
+      "newLink": "Neuen Link schicken",
       "newCode": "Neuen Code schicken",
       "linkResent": "Ein neuer Link ist unterwegs. Es zählt nur die neueste Mail von uns. Schau auch im Spam-Ordner nach. Kommt nichts an, schreib an support@drsimonekoch.de.",
       "codeResent": "Wenn zu dieser Adresse ein Konto gehört, ist ein neuer Code unterwegs. Kommt wieder nichts an, geh zurück und nimm die Adresse, an die wir dir deinen Zugang geschickt haben."
@@ -165,7 +161,9 @@
       "failedPrecondition": "Vorbedingung fehlgeschlagen",
       "sessionNotValid": "Sitzung ist nicht gültig",
       "passwordVerificationMissing": "Passwort-Verifizierung fehlt.",
-      "passwordVerificationTooOld": "Passwort-Verifizierung ist zu alt. Bitte verifiziere dein Passwort erneut."
+      "passwordVerificationTooOld": "Passwort-Verifizierung ist zu alt. Bitte verifiziere dein Passwort erneut.",
+      "passwordResetNotAllowed": "Das Zurücksetzen des Passworts ist nicht zulässig. Wende dich für weitere Informationen an deinen Administrator.",
+      "localAuthenticationNotAllowed": "Lokale Authentifizierung nicht zulässig! Wende dich für weitere Informationen an deinen Administrator."
     }
   },
   "idp": {
@@ -177,6 +175,7 @@
     "signInWithAzureAD": "Mit AzureAD anmelden",
     "signInWithGithub": "Mit GitHub anmelden",
     "signInWithGitlab": "Mit GitLab anmelden",
+    "signInWithZitadel": "Mit Zitadel anmelden",
     "loginError": {
       "title": "Anmeldung fehlgeschlagen",
       "description": "Beim Anmelden ist ein Fehler aufgetreten."
@@ -252,6 +251,7 @@
       "emailDescription": "Gib den Code ein, den du per E-Mail erhalten hast.",
       "noCodeReceived": "Keinen Code erhalten?",
       "resendCode": "Code erneut senden",
+      "resendCodeIn": "Code erneut senden ({seconds}s)",
       "submit": "Weiter",
       "labels": {
         "code": "Code"
@@ -266,6 +266,11 @@
       "smsDescription": "Gib deine Telefonnummer ein, um einen Code per SMS zu erhalten.",
       "emailDescription": "Gib deine E-Mail-Adresse ein, um einen Code per E-Mail zu erhalten.",
       "totpRegisterDescription": "Scanne den QR-Code oder navigiere manuell zur URL.",
+      "emailAddDescription": "Verwende einen Einmalcode, der an deine verifizierte E-Mail-Adresse gesendet wird, als zweiten Faktor.",
+      "smsAddDescription": "Verwende einen Einmalcode, der an deine verifizierte Telefonnummer gesendet wird, als zweiten Faktor.",
+      "add": "Hinzufügen",
+      "emailAdded": "Code per E-Mail hinzugefügt.",
+      "smsAdded": "Code per SMS hinzugefügt.",
       "submit": "Weiter",
       "labels": {
         "code": "Code"
@@ -273,6 +278,16 @@
       "required": {
         "code": "Dieses Feld ist erforderlich"
       }
+    },
+    "errors": {
+      "couldNotRequestChallenge": "OTP-Challenge konnte nicht angefordert werden",
+      "couldNotVerifyCode": "OTP-Code konnte nicht verifiziert werden",
+      "couldNotGetSession": "Deine Sitzung konnte nicht geladen werden. Bitte melde dich erneut an.",
+      "invalidMethod": "Dieser zweite Faktor wird nicht unterstützt.",
+      "couldNotAddEmail": "Code per E-Mail konnte nicht hinzugefügt werden.",
+      "couldNotAddSms": "Code per SMS konnte nicht hinzugefügt werden.",
+      "emailNotVerified": "Verifiziere deine E-Mail-Adresse, bevor du Codes per E-Mail hinzufügst.",
+      "phoneNotVerified": "Verifiziere deine Telefonnummer, bevor du Codes per SMS hinzufügst."
     }
   },
   "passkey": {
@@ -366,7 +381,8 @@
       "couldNotCreateSession": "Sitzung konnte nicht erstellt werden",
       "userNotFound": "Benutzer nicht im System gefunden",
       "couldNotLinkIDP": "IDP konnte nicht mit dem Benutzer verknüpft werden",
-      "couldNotRegisterUser": "Benutzer konnte nicht registriert werden"
+      "couldNotRegisterUser": "Benutzer konnte nicht registriert werden",
+      "sessionMismatch": "Die Registrierung wurde in einem anderen Browser gestartet. Bitte melde dich erneut bei deinem Identitätsanbieter an."
     }
   },
   "invite": {
@@ -436,6 +452,11 @@
     "allSetup": "Du hast bereits einen Authentifikator eingerichtet!",
     "linkWithIDP": "oder verknüpfe mit einem Identitätsanbieter",
     "methods": {
+      "totp": "Authentifizierungs-App",
+      "u2f": "Universeller zweiter Faktor",
+      "otpEmail": "Code per E-Mail",
+      "otpSms": "Code per SMS",
+      "passkey": "Passkeys",
       "password": "Passwort",
       "passwordSetup": "Passwort festlegen"
     }
@@ -471,8 +492,23 @@
     "noDeviceRequest": " Es wurde keine Geräteanforderung gefunden. Bitte überprüfe die URL.",
     "unknownContext": "Der Kontext des Benutzers konnte nicht ermittelt werden. Stelle sicher, dass du zuerst den Benutzernamen eingibst oder einen loginName als Suchparameter angibst.",
     "sessionExpired": "Deine aktuelle Sitzung ist abgelaufen. Bitte melde dich erneut an.",
+    "sessionResolution": {
+      "cookieMissing": "Die zum Fortfahren benötigte Browsersitzung wurde nicht gefunden. Bitte starte die Anmeldung erneut.",
+      "cookieInvalid": "Deine Browsersitzung ist nicht mehr gültig. Bitte starte die Anmeldung erneut.",
+      "entryNotFound": "Die Anmeldesitzung für dieses Konto ist nicht mehr verfügbar. Bitte melde dich erneut an.",
+      "sessionNotFound": "Diese Anmeldesitzung wurde beendet oder ist abgelaufen. Bitte melde dich erneut an.",
+      "lookupFailed": "Deine Anmeldesitzung konnte nicht überprüft werden. Bitte versuche es erneut.",
+      "restart": "Anmeldung neu starten"
+    },
     "failedLoading": "Daten konnten nicht geladen werden. Bitte versuche es erneut.",
     "tryagain": "Erneut versuchen",
-    "couldNotContinueSession": "Sitzung konnte nicht fortgesetzt werden - fehlende Benutzerinformationen"
+    "couldNotContinueSession": "Sitzung konnte nicht fortgesetzt werden - fehlende Benutzerinformationen",
+    "couldNotClearSession": "Die Sitzung konnte nicht beendet werden. Bitte versuche es erneut.",
+    "secondFactorRequired": "Bestätige zuerst deinen zweiten Faktor, um eine neue Authentifizierungsmethode einzurichten.",
+    "authenticatorNotAllowed": "Diese Authentifizierungsmethode ist für deine Organisation nicht erlaubt."
+  },
+  "noPasswordLink": {
+    "question": "Kein Passwort?",
+    "link": "Link per E-Mail anfordern"
   }
 }
