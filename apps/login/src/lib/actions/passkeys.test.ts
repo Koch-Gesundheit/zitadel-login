@@ -657,7 +657,8 @@ describe("registerPasskeyLink", () => {
 
       const result = await registerPasskeyLink({ sessionId: "session-123" });
 
-      expect(result).toEqual({ error: "You have to verify your second factor first" });
+      // Fork Koch Gesundheit: übersetzt (die Übersetzung liefert im Test den Schlüssel)
+      expect(result).toEqual({ error: "secondFactorRequired" });
       expect(mockCreatePasskeyRegistrationLink).not.toHaveBeenCalled();
       expect(mockRegisterPasskey).not.toHaveBeenCalled();
     });
@@ -685,7 +686,8 @@ describe("registerPasskeyLink", () => {
 
       const result = await registerPasskeyLink({ sessionId: "session-123" });
 
-      expect(result).toEqual({ error: "Passkeys are not allowed" });
+      // Fork Koch Gesundheit: übersetzt (die Übersetzung liefert im Test den Schlüssel)
+      expect(result).toEqual({ error: "authenticatorNotAllowed" });
       expect(mockCreatePasskeyRegistrationLink).not.toHaveBeenCalled();
       expect(mockRegisterPasskey).not.toHaveBeenCalled();
     });
@@ -713,9 +715,8 @@ describe("registerPasskeyLink", () => {
 
       const result = await registerPasskeyLink({ sessionId: "session-123" });
 
-      expect(result).toEqual({
-        error: "You have to authenticate or have a valid User Verification Check",
-      });
+      // Fork Koch Gesundheit: übersetzt (die Übersetzung liefert im Test den Schlüssel)
+      expect(result).toEqual({ error: "sessionExpired" });
     });
 
     test("should check user verification when session has no factors and user has no auth methods", async () => {
@@ -739,9 +740,9 @@ describe("registerPasskeyLink", () => {
 
       const result = await registerPasskeyLink({ sessionId: "session-123" });
 
-      expect(result).toEqual({
-        error: "User Verification Check has to be done",
-      });
+      // Fork Koch Gesundheit (PR 11, offener Punkt): Bestätigung älter als 60 Minuten, übersetzter Satz statt
+      // „User Verification Check has to be done“
+      expect(result).toEqual({ error: "sessionExpired" });
       expect(mockCheckUserVerification).toHaveBeenCalledWith("user-123");
     });
 
@@ -818,7 +819,8 @@ describe("verifyPasskeyRegistration", () => {
       sessionId: "session-123",
     });
 
-    expect(result).toEqual({ error: "You have to verify your second factor first" });
+    // Fork Koch Gesundheit: übersetzt (die Übersetzung liefert im Test den Schlüssel)
+    expect(result).toEqual({ error: "secondFactorRequired" });
     expect(zitadel.verifyPasskeyRegistration).not.toHaveBeenCalled();
   });
 
@@ -849,7 +851,8 @@ describe("verifyPasskeyRegistration", () => {
       sessionId: "session-123",
     });
 
-    expect(result).toEqual({ error: "Passkeys are not allowed" });
+    // Fork Koch Gesundheit: übersetzt (die Übersetzung liefert im Test den Schlüssel)
+    expect(result).toEqual({ error: "authenticatorNotAllowed" });
     expect(zitadel.verifyPasskeyRegistration).not.toHaveBeenCalled();
   });
 

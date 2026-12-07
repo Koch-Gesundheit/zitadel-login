@@ -3,7 +3,7 @@
 import { completeFlowOrGetUrl } from "@/lib/actions/flow";
 import { updateOrCreateSession } from "@/lib/actions/session";
 import { getSessionCookieById } from "@/lib/server/cookies";
-import { getSetupAuthorizationError } from "@/lib/server/enrollment-guard";
+import { getSetupAuthorizationError, setupErrorTranslationKey } from "@/lib/server/enrollment-guard";
 import { getPublicHost } from "@/lib/server/host";
 import { createLogger } from "@/lib/server/logger";
 import { getServiceConfig } from "@/lib/server/service-url";
@@ -29,6 +29,15 @@ import { headers } from "next/headers";
 import { userAgent } from "next/server";
 
 const logger = createLogger("passkeys");
+
+// Fork Koch Gesundheit (PR 11, offener Punkt; zitadel-login-abgleich-1207): Die Formulare zeigen den Fehler wörtlich an.
+// Ohne Übersetzung las ein Konto ohne Anmeldeweg, dessen Bestätigung mit dem Code älter als 60 Minuten ist, beim Klick
+// auf „Passkey registrieren“ den englischen Satz „User Verification Check has to be done“. Jetzt derselbe übersetzte
+// Satz wie auf der Seite /passkey/set (setupErrorTranslationKey des Herstellers).
+async function translatedSetupError(error: string): Promise<string> {
+  const t = await getTranslations("error");
+  return t(setupErrorTranslationKey(error));
+}
 
 type VerifyPasskeyCommand = {
   passkeyId: string;
@@ -85,7 +94,7 @@ export async function registerPasskeyLink(
     });
 
     if (enrollmentError) {
-      return { error: enrollmentError };
+      return { error: await translatedSetupError(enrollmentError) };
     }
 
     // Generate registration code if not provided
@@ -205,7 +214,7 @@ export async function verifyPasskeyRegistration(command: VerifyPasskeyCommand) {
       method: "passkey",
     });
     if (setupError) {
-      return { error: setupError };
+      return { error: await translatedSetupError(setupError) };
     }
 
     currentUserId = userId;
