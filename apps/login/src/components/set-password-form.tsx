@@ -1,9 +1,10 @@
 "use client";
 
 import { lowerCaseValidator, numberValidator, symbolValidator, upperCaseValidator } from "@/helpers/validators";
+import { changePassword, resetPassword, sendPassword } from "@/lib/actions/password";
+import { resendVerification } from "@/lib/actions/verify";
 import { handleServerActionResponse } from "@/lib/client-utils";
-import { changePassword, resetPassword, sendPassword } from "@/lib/server/password";
-import { resendVerification } from "@/lib/server/verify";
+import { useSettledAction } from "@/lib/settled-action";
 import { create } from "@zitadel/client";
 import { ChecksSchema } from "@zitadel/proto/zitadel/session/v2/session_service_pb";
 import { PasswordComplexitySettings } from "@zitadel/proto/zitadel/settings/v2/password_settings_pb";
@@ -12,7 +13,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FieldValues, useForm } from "react-hook-form";
 import { Alert, AlertType } from "./alert";
-import { AutoSubmitForm } from "./auto-submit-form";
 import { BackButton } from "./back-button";
 import { Button, ButtonVariants } from "./button";
 import { TextInput } from "./input";
@@ -76,9 +76,9 @@ export function SetPasswordForm({
   const [verificationExpired, setVerificationExpired] = useState<boolean>(false);
   const bestaetigungRef = useRef<HTMLSpanElement>(null);
   const neuerCodeRef = useRef<HTMLButtonElement>(null);
-  const [samlData, setSamlData] = useState<{ url: string; fields: Record<string, string> } | null>(null);
 
   const router = useRouter();
+  const runAction = useSettledAction();
 
   async function resendCode() {
     setResent(false);
@@ -178,16 +178,14 @@ export function SetPasswordForm({
       payload = { ...payload, code: values.code };
     }
 
-    const changeResponse = await changePassword(payload)
-      .catch(() => {
-        setError(t("set.errors.couldNotSetPassword"));
-        return;
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+    const changeResponse = await runAction(() => changePassword(payload)).catch(() => {
+      setError(t("set.errors.couldNotSetPassword"));
+      setLoading(false);
+      return;
+    });
 
     if (changeResponse && "error" in changeResponse) {
+      setLoading(false);
       if ("verificationExpired" in changeResponse && changeResponse.verificationExpired) {
         setVerificationExpired(true);
         setError(changeResponse.error);
@@ -210,6 +208,7 @@ export function SetPasswordForm({
     }
 
     if (!changeResponse) {
+      setLoading(false);
       setError(t("set.errors.couldNotSetPassword"));
       return;
     }
@@ -225,23 +224,23 @@ export function SetPasswordForm({
 
     await new Promise((resolve) => setTimeout(resolve, 2000)); // Wait for a second to avoid eventual consistency issues with an initial password being set
 
-    const passwordResponse = await sendPassword({
-      loginName,
-      organization,
-      checks: create(ChecksSchema, {
-        password: { password: values.password },
+    const passwordResponse = await runAction(() =>
+      sendPassword({
+        loginName,
+        organization,
+        checks: create(ChecksSchema, {
+          password: { password: values.password },
+        }),
+        requestId,
       }),
-      requestId,
-    })
-      .catch(() => {
-        setError(t("set.errors.couldNotVerifyPassword"));
-        return;
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+    ).catch(() => {
+      setError(t("set.errors.couldNotVerifyPassword"));
+      setLoading(false);
+      return;
+    });
 
-    handleServerActionResponse(passwordResponse as any, router, setSamlData, setError);
+    setLoading(false);
+    handleServerActionResponse(passwordResponse as any, router, setError);
 
     return;
   }
@@ -276,9 +275,18 @@ export function SetPasswordForm({
 
   return (
     <>
-      {samlData && <AutoSubmitForm url={samlData.url} fields={samlData.fields} />}
       <form className="w-full" data-link-tot={fieldsHidden ? "" : undefined}>
         <div className="mb-4 grid grid-cols-1 gap-4 pt-4">
+          <input
+            type="text"
+            name="username"
+            autoComplete="username"
+            value={loginName}
+            readOnly
+            tabIndex={-1}
+            aria-hidden="true"
+            className="sr-only"
+          />
           {codeSent && !resent && (
             <Alert type={AlertType.INFO}>
               <span data-testid="code-sent">{t("set.codeSent")}</span>

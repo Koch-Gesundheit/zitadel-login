@@ -1,7 +1,7 @@
+import { changePassword, resetPassword } from "@/lib/actions/password";
+import { resendVerification } from "@/lib/actions/verify";
 import { UNKNOWN_USER_ID } from "@/lib/constants";
-import { changePassword, resetPassword } from "@/lib/server/password";
-import { resendVerification } from "@/lib/server/verify";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { create } from "@zitadel/client";
 import { PasswordComplexitySettingsSchema } from "@zitadel/proto/zitadel/settings/v2/password_settings_pb";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -17,17 +17,17 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock("@/lib/server/password", () => ({
+vi.mock("@/lib/actions/password", () => ({
   changePassword: vi.fn(),
   resetPassword: vi.fn(),
   sendPassword: vi.fn(),
 }));
 
-vi.mock("@/lib/server/verify", () => ({
+vi.mock("@/lib/actions/verify", () => ({
   resendVerification: vi.fn(),
 }));
 
-vi.mock("@/lib/client", () => ({
+vi.mock("@/lib/actions/flow", () => ({
   handleServerActionResponse: vi.fn(),
 }));
 
@@ -52,6 +52,19 @@ describe("SetPasswordForm", () => {
       />,
     );
     expect(getByTestId("code-text-input")).toHaveFocus();
+  });
+
+  test("should use translated resend accessible name when codeRequired is true", () => {
+    render(
+      <SetPasswordForm
+        passwordComplexitySettings={defaultComplexitySettings}
+        loginName="test@example.com"
+        userId="user-1"
+        codeRequired={true}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "set.resend" })).toBeInTheDocument();
   });
 
   test("should autofocus the password input when codeRequired is false", () => {

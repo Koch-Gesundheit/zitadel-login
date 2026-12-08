@@ -63,7 +63,13 @@ jobs:
           NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN || secrets.NX_CLOUD_ACCESS_TOKEN_READONLY }}
           NX_DAEMON: "false"
           NX_DISABLE_DB: "true"
-        run: pnpm nx affected --nxBail --targets lint test build --exclude @zitadel/docs
+        # Fork Koch-Gesundheit: Der Fork liefert nur die Anmeldeseite aus (apps/login mit packages/zitadel-client
+        # und packages/zitadel-proto); Server und Konsole laufen bei Zitadel Cloud. Ändert ein PR pnpm-lock.yaml,
+        # hält `nx affected` sonst alle Projekte für betroffen und startet Go-Lint, Go-Integrationstests und
+        # Cypress-Tests auf Hersteller-Code, den der Fork weder ändert noch ausliefert. Darum prüft die CI immer
+        # genau die ausgelieferten Projekte, vollständig (Lint, Unit- und Docker-Tests, Build).
+        # Beim Hersteller-Abgleich diese Zeile behalten (zitadel-login-abgleich-1207).
+        run: pnpm nx run-many --nxBail --targets lint test build --projects @zitadel/login,@zitadel/client,@zitadel/proto
       - name: Check for uncommitted changes (Codegen mismatch)
         run: git diff --exit-code
       - name: Suggest Pipeline Fix By Nx Cloud AI

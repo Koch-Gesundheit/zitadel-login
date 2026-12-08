@@ -1,7 +1,7 @@
+import { ClassifiedConnectError } from "@/lib/server/grpc/interceptors/error-classification";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { describe, expect, test } from "vitest";
 import { errorMessage, isCodeProblem } from "./code-errors";
-import { ClassifiedConnectError } from "./grpc/interceptors/error-classification";
 
 describe("isCodeProblem", () => {
   describe("deutsche Meldungen von Zitadel", () => {

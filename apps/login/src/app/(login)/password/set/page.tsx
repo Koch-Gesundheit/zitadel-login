@@ -5,8 +5,8 @@ import { Translated } from "@/components/translated";
 import { UserAvatar } from "@/components/user-avatar";
 import { UNKNOWN_USER_ID } from "@/lib/constants";
 import { showCodeSentBanner } from "@/lib/password-set";
-import { getServiceConfig } from "@/lib/service-url";
-import { loadMostRecentSession } from "@/lib/session";
+import { getServiceConfig } from "@/lib/server/service-url";
+import { loadMostRecentSession } from "@/lib/server/session";
 import {
   getBrandingSettings,
   getDefaultOrg,
@@ -14,7 +14,7 @@ import {
   getPasswordComplexitySettings,
   getUserByID,
   searchUsers,
-} from "@/lib/zitadel";
+} from "@/lib/server/zitadel";
 import { Organization } from "@zitadel/proto/zitadel/org/v2/org_pb";
 import { Session } from "@zitadel/proto/zitadel/session/v2/session_pb";
 import { User } from "@zitadel/proto/zitadel/user/v2/user_pb";
@@ -110,8 +110,10 @@ export default async function Page(props: { searchParams: Promise<Record<string 
           <Translated i18nKey="set.description" namespace="password" />
         </p>
 
-        {/* show error only if usernames should be shown to be unknown */}
-        {loginName && !session && !loginSettings?.ignoreUnknownUsernames && (
+        {/* Only warn when there is neither a loginName nor a userId to continue with.
+            A missing session is expected here: the set/reset flow works via code +
+            userId, and under enumeration protection no session exists by design. */}
+        {!loginName && !userId && (
           <div className="py-4">
             <Alert>
               <Translated i18nKey="unknownContext" namespace="error" />
