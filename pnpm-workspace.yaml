@@ -29,3 +29,5 @@ overrides:
   "systeminformation@<5.31.6": "^5.31.6"
   "tmp@<0.2.6": "^0.2.6"
   "fast-uri@<3.1.2": "^3.1.2"
+  # nx pins minimatch 11.0.8 exactly (latest nx 24.1.1 and 24.2 betas); same override as zitadel/zitadel main
+  "minimatch@>=11.0.6 <11.0.10": "^11.0.10"
