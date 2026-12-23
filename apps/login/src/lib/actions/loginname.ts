@@ -42,7 +42,12 @@ export type SendLoginnameCommand = {
 
 const ORG_SUFFIX_REGEX = /(?<=@)(.+)/;
 
-export async function sendLoginname(command: SendLoginnameCommand) {
+export async function sendLoginname(eingabe: SendLoginnameCommand) {
+  // Koch Gesundheit, login-geraete-1224 (23.12.2026): Leerzeichen am Anfang oder Ende gehören nie zum Anmeldenamen
+  // (Einfügen aus einer Mail, Vorschlag der Tastatur). Ohne Kürzen fand die Suche niemanden, und wegen
+  // ignoreUnknownUsernames endete die Anmeldung erst am Passwort mit „E-Mail-Adresse oder Passwort stimmt nicht“.
+  // Einmal hier gekürzt, nutzen alle folgenden Stellen (Suche, Weiterleitungen, Organisation) dieselbe Form.
+  const command: SendLoginnameCommand = { ...eingabe, loginName: (eingabe.loginName ?? "").trim() };
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
 
