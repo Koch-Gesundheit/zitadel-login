@@ -1735,4 +1735,42 @@ describe("sendLoginname", () => {
       expect((result as any).redirect).toContain("loginName=user%40example.com");
     });
   });
+
+  // Koch Gesundheit, login-geraete-1224 (23.12.2026): Mit einem Leerzeichen am Ende des Anmeldenamens scheiterte die
+  // Anmeldung auf Chromium und WebKit (Rechner und iPhone) mit „E-Mail-Adresse oder Passwort stimmt nicht“: Die Suche lief
+  // mit dem Leerzeichen, fand niemanden, und wegen ignoreUnknownUsernames ging es trotzdem zum Passwortschritt.
+  describe("Leerzeichen um den Anmeldenamen (login-geraete-1224)", () => {
+    test("sucht ohne Leerzeichen am Anfang und Ende", async () => {
+      mockGetLoginSettings.mockResolvedValue({ allowLocalAuthentication: true, ignoreUnknownUsernames: true });
+      mockSearchUsers.mockResolvedValue({ result: [] });
+
+      await sendLoginname({ loginName: "  user@example.com \t", requestId: "req123" });
+
+      expect(mockSearchUsers).toHaveBeenCalled();
+      for (const call of mockSearchUsers.mock.calls) {
+        expect(call[0].searchValue).toBe("user@example.com");
+      }
+    });
+
+    test("trägt den Namen ohne Leerzeichen in den Passwortschritt", async () => {
+      mockGetLoginSettings.mockResolvedValue({ allowLocalAuthentication: true, ignoreUnknownUsernames: true });
+      mockSearchUsers.mockResolvedValue({ result: [] });
+
+      const result = await sendLoginname({ loginName: "user@example.com ", requestId: "req123" });
+
+      expect(result).toHaveProperty("redirect");
+      const redirect = (result as any).redirect as string;
+      expect(redirect).toMatch(/^\/password\?/);
+      expect(new URLSearchParams(redirect.split("?")[1]).get("loginName")).toBe("user@example.com");
+    });
+
+    test("lässt einen Namen ohne Leerzeichen unverändert", async () => {
+      mockGetLoginSettings.mockResolvedValue({ allowLocalAuthentication: true, ignoreUnknownUsernames: true });
+      mockSearchUsers.mockResolvedValue({ result: [] });
+
+      await sendLoginname({ loginName: "User+Test@Example.com", requestId: "req123" });
+
+      expect(mockSearchUsers.mock.calls[0][0].searchValue).toBe("User+Test@Example.com");
+    });
+  });
 });
