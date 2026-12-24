@@ -10,16 +10,16 @@ import { ThemeWrapper } from "@/components/theme-wrapper";
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     // global-error must include html and body tags
-    <html lang="en">
+    <html lang="de">
       <body>
         <ThemeWrapper branding={undefined}>
-          <Boundary labels={["Login Error"]} color="red">
+          <Boundary labels={["Fehler bei der Anmeldung"]} color="red">
             <div className="space-y-4">
               <div className="text-sm text-red-500 dark:text-red-500">
-                <span className="font-bold">Error:</span> {error?.message}
+                <span className="font-bold">Fehler:</span> {error?.message}
               </div>
               <div>
-                <Button onClick={() => reset()}>Try Again</Button>
+                <Button onClick={() => reset()}>Erneut versuchen</Button>
               </div>
             </div>
           </Boundary>

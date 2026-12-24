@@ -1,5 +1,8 @@
 {
   "common": {
+    "themeLight": "Helle Darstellung",
+    "themeSystem": "Geräteeinstellung übernehmen",
+    "themeDark": "Dunkle Darstellung",
     "back": "Zurück",
     "title": "Anmelden mit Zitadel"
   },

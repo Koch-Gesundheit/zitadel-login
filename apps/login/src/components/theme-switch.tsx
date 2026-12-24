@@ -37,7 +37,7 @@ function getSelectedButtonStyle(isSelected: boolean): string {
   }
 }
 
-export default function ThemeSwitch() {
+export default function ThemeSwitch({ labels }: { labels: Record<"light" | "system" | "dark", string> }) {
   const [mounted, setMounted] = useState(false);
   const { theme, setTheme } = useTheme();
   const themeMode = useThemeMode();
@@ -61,21 +61,24 @@ export default function ThemeSwitch() {
       <button
         className={`flex h-8 w-8 flex-row items-center justify-center ${toggleRoundness} transition-colors ${getSelectedButtonStyle(theme === "light")}`}
         onClick={() => setTheme("light")}
-        aria-label="Switch to light mode"
+        aria-label={labels.light}
+        aria-pressed={theme === "light"}
       >
         <SunIcon className="h-5 w-5" />
       </button>
       <button
         className={`flex h-8 w-8 flex-row items-center justify-center ${toggleRoundness} transition-colors ${getSelectedButtonStyle(theme === "system")}`}
         onClick={() => setTheme("system")}
-        aria-label="Switch to system mode"
+        aria-label={labels.system}
+        aria-pressed={theme === "system"}
       >
         <ComputerDesktopIcon className="h-4 w-4" />
       </button>
       <button
         className={`flex h-8 w-8 flex-row items-center justify-center ${toggleRoundness} transition-colors ${getSelectedButtonStyle(theme === "dark")}`}
         onClick={() => setTheme("dark")}
-        aria-label="Switch to dark mode"
+        aria-label={labels.dark}
+        aria-pressed={theme === "dark"}
       >
         <MoonIcon className="h-4 w-4" />
       </button>
