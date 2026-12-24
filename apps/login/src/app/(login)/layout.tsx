@@ -11,7 +11,7 @@ import { getServiceConfig } from "@/lib/server/service-url";
 import { getAllowedLanguages } from "@/lib/server/zitadel";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Lato } from "next/font/google";
 import { headers } from "next/headers";
 import React, { Suspense } from "react";
@@ -27,6 +27,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const [locale, t] = await Promise.all([getLocale(), getTranslations("common")]);
+  // The Suspense fallback is outside LanguageProvider.
+  const labels = { light: t("themeLight"), system: t("themeSystem"), dark: t("themeDark") };
   const _headers = await headers();
   const { serviceConfig } = getServiceConfig(_headers);
 
@@ -43,7 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
 
   return (
-    <html className={`${lato.className}`} suppressHydrationWarning>
+    <html lang={locale} className={`${lato.className}`} suppressHydrationWarning>
       <head />
       <body>
         <ThemeProvider>
@@ -58,7 +61,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                       <div className="h-40"></div>
                     </Skeleton>
                     <div className="flex flex-row items-center justify-end space-x-4 py-4">
-                      <ThemeSwitch />
+                      <ThemeSwitch labels={labels} />
                     </div>
                   </div>
                 </BackgroundWrapper>
@@ -72,7 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     <div>{children}</div>
                     <div className="mx-auto flex max-w-[440px] flex-row items-center justify-end space-x-4 px-4 py-4 md:max-w-full md:px-8">
                       <LanguageSwitcher languages={languages} />
-                      <ThemeSwitch />
+                      <ThemeSwitch labels={labels} />
                     </div>
                   </div>
                 </BackgroundWrapper>

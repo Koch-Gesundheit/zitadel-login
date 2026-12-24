@@ -1,5 +1,8 @@
 {
   "common": {
+    "themeLight": "Light mode",
+    "themeSystem": "Use device setting",
+    "themeDark": "Dark mode",
     "back": "Back",
     "title": "Login with Zitadel"
   },

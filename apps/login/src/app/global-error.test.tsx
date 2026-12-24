@@ -14,9 +14,10 @@ describe("GlobalError", () => {
       container: document,
     });
 
+    expect(document.documentElement.lang).toBe("de");
     expect(getByText("Error in input stream")).toBeTruthy();
 
-    fireEvent.click(getByRole("button", { name: "Try Again" }));
+    fireEvent.click(getByRole("button", { name: "Erneut versuchen" }));
     expect(reset).toHaveBeenCalledTimes(1);
   });
 });
