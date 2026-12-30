@@ -7,7 +7,7 @@
     },
     "license": "Apache-2.0",
     "devDependencies": {
-        "@babel/core": "7.23.7",
+        "@babel/core": "7.29.7",
         "@babel/plugin-proposal-class-properties": "7.13.0",
         "@babel/plugin-proposal-object-rest-spread": "7.13.8",
         "@babel/preset-env": "7.23.8",
@@ -20,7 +20,7 @@
         "prettier": "^3.3.3",
         "prettier-plugin-organize-imports": "^3.2.4",
         "typescript": "5.4.5",
-        "webpack": "5.95.0",
+        "webpack": "5.114.5",
         "webpack-cli": "5.1.4",
         "webpack-glob-entries": "^1.0.1"
     },
